@@ -23,8 +23,15 @@ local MARKER_SIZE = 26     -- 화면에서 보이는 마커 크기(확대해도 
 local ZOOM_PLACE = 0.6     -- OpenMap: 장소로 갈 때 지역 너비의 60%가 화면에 보이게
 local ZOOM_ZONE = 1.1      -- OpenMap: 지역·대륙으로 갈 때 그 지도 전체가 보이게
 
-local ACCENT = "|cff10d0a0"
-local MUTED = "|cff8c99a1"
+-- (1.12.4) 상수팩 공통 모양: KQuestGuide Skin.lua(KQG.Skin) 값과 같음. 값을 바꿀 때는 Skin.lua와 같이 고칩니다.
+--   KQuestGuide 없이도 동작하도록 값을 이 파일에 둡니다(KQG.Skin을 부르지 않음).
+local SK = {
+    BG = { 0.078, 0.078, 0.090 },
+    BORDER = { 0.024, 0.024, 0.027 },
+    GRAD = { { 0.118, 0.565, 1 }, { 0.635, 0.369, 0.780 }, { 1, 0.604, 0.122 } },
+}
+local ACCENT = "|cffc2b59e"   -- INK.label (0.76, 0.71, 0.62)
+local MUTED = "|cff8c8273"    -- INK.off (0.55, 0.51, 0.45)
 
 -- 별칭: 줄여 부르는 이름 → 자료의 이름(한글 또는 영문). 검색어가 별칭과 똑같을 때 정확 일치로 봅니다.
 local ALIASES = {
@@ -414,7 +421,7 @@ local function ensureMarker()
     f:EnableMouse(false)
     local ring = f:CreateTexture(nil, "ARTWORK")
     ring:SetTexture("Interface\\Buttons\\WHITE8X8")
-    ring:SetVertexColor(0.063, 0.816, 0.627, 1)
+    ring:SetVertexColor(SK.GRAD[3][1], SK.GRAD[3][2], SK.GRAD[3][3], 1) -- 지도 위에서 잘 보이게 KQG 선의 주황
     ring:SetSize(MARKER_SIZE + 10, MARKER_SIZE + 10)
     ring:SetPoint("CENTER")
     if ring.SetRotation then pcall(ring.SetRotation, ring, math.pi / 4) end
@@ -487,6 +494,41 @@ local function setBackdrop(f, bg, edge)
     f:SetBackdropBorderColor(edge[1], edge[2], edge[3], edge[4])
 end
 
+-- 단색 칠하기 (SetColorTexture가 없으면 흰 텍스처에 색 입히기). KQG.Skin.Solid와 같음
+local function solid(tex, c, al)
+    if tex.SetColorTexture then
+        tex:SetColorTexture(c[1], c[2], c[3], al or 1)
+    else
+        tex:SetTexture("Interface\\Buttons\\WHITE8X8")
+        tex:SetVertexColor(c[1], c[2], c[3], al or 1)
+    end
+end
+
+-- 가로 그라데이션 (새 방식 SetGradient → 예전 방식 SetGradientAlpha → 안 되면 단색). KQG.Skin.Grad와 같음
+local function grad(tex, a, b)
+    solid(tex, { 1, 1, 1 })
+    local ok = false
+    if CreateColor then
+        ok = pcall(tex.SetGradient, tex, "HORIZONTAL", CreateColor(a[1], a[2], a[3], 1), CreateColor(b[1], b[2], b[3], 1))
+    end
+    if not ok then ok = pcall(tex.SetGradientAlpha, tex, "HORIZONTAL", a[1], a[2], a[3], 1, b[1], b[2], b[3], 1) end
+    if not ok then solid(tex, a) end
+end
+
+-- 맨 위 파랑 → 보라 → 주황 선 (KQG.Skin.TopLine과 같은 모양)
+local function topLine(f)
+    local a = f:CreateTexture(nil, "ARTWORK")
+    a:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
+    a:SetPoint("TOPRIGHT", f, "TOP", 0, -1)
+    a:SetHeight(2)
+    local b = f:CreateTexture(nil, "ARTWORK")
+    b:SetPoint("TOPLEFT", f, "TOP", 0, -1)
+    b:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -1)
+    b:SetHeight(2)
+    grad(a, SK.GRAD[1], SK.GRAD[2])
+    grad(b, SK.GRAD[2], SK.GRAD[3])
+end
+
 local function hideList()
     if list then list:Hide() end
 end
@@ -521,7 +563,7 @@ local function makeRow(i)
     b:SetPoint("RIGHT", list, "RIGHT", -4, 0)
     local hl = b:CreateTexture(nil, "HIGHLIGHT")
     hl:SetTexture("Interface\\Buttons\\WHITE8X8")
-    hl:SetVertexColor(0.06, 0.40, 0.32, 0.6)
+    hl:SetVertexColor(1, 1, 1, 0.10)
     hl:SetAllPoints()
     local t = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     t:SetPoint("LEFT", 6, 0)
@@ -613,7 +655,8 @@ local function createBox(wm)
     box:SetFrameLevel(min((sc:GetFrameLevel() or 0) + 9600, 9900))
     box:SetMovable(true)
     box:SetClampedToScreen(true)
-    setBackdrop(box, { 0.035, 0.055, 0.065, 0.92 }, { 0.063, 0.816, 0.627, 0.9 })
+    setBackdrop(box, { SK.BG[1], SK.BG[2], SK.BG[3], 0.95 }, { SK.BORDER[1], SK.BORDER[2], SK.BORDER[3], 1 })
+    topLine(box)
 
     -- 왼쪽 손잡이: 끌어서 옮기기, 오른쪽 클릭은 원래 자리
     local grip = CreateFrame("Button", nil, box)
@@ -672,7 +715,7 @@ local function createBox(wm)
     list:SetWidth(LIST_W)
     list:SetPoint("TOP", box, "BOTTOM", 0, -2)
     list:SetFrameLevel((box:GetFrameLevel() or 0) + 5)
-    setBackdrop(list, { 0.02, 0.035, 0.042, 0.95 }, { 0.20, 0.25, 0.28, 1 })
+    setBackdrop(list, { SK.BG[1], SK.BG[2], SK.BG[3], 0.95 }, { SK.BORDER[1], SK.BORDER[2], SK.BORDER[3], 1 })
     list:Hide()
 
     local function updateHint()
