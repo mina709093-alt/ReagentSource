@@ -2,6 +2,9 @@
 if not SangsuPack or not SangsuPack.RegisterChangelog then return end
 
 SangsuPack:RegisterChangelog("ReagentSource", {
+  { ver = "1.12.2",
+    "접속할 때마다 뜨던 \"로드됨\" 안내를 없앴습니다. 사용법은 /획득처 도움말에 있습니다.",
+  },
   { ver = "1.12.1",
     "11월 28일 취합 데이터 반영: 판매처 595→642, 드랍 513→596, NPC 이름 632→667, 퀘스트 이름 142→163, 적대 NPC 9→10, NPC 위치 0→9",
   },

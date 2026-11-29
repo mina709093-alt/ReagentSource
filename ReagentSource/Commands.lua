@@ -233,12 +233,8 @@ SlashCmdList["REAGENTSOURCE"] = handle
 ---------------------------------------------------------------------------
 -- 초기화 (Core 의 ADDON_LOADED 에서 호출)
 ---------------------------------------------------------------------------
-local loginMsg = CreateFrame("Frame")
-loginMsg:RegisterEvent("PLAYER_LOGIN")
-loginMsg:SetScript("OnEvent", function()
-    local ver = RS.AddonVersion()
-    RS.Print(format("v%s 로드됨 · 재료에 마우스를 올리고 [%s] = 획득처 창 · /획득처 도움말", tostring(ver), tostring(RS.db and RS.db.popupKey or "F12")))
-end)
+-- (1.12.2) 접속할 때마다 뜨던 "v… 로드됨" 안내는 뺌(업데이트·문제가 있을 때만 알림, 2026-11-29 사용자 결정).
+--   사용법은 /획득처 도움말에 있습니다.
 
 function RS.OnReady()
     if RS.db.useExternal ~= nil then RS.cfg.useExternal = RS.db.useExternal end
