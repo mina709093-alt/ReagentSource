@@ -2,6 +2,9 @@
 if not SangsuPack or not SangsuPack.RegisterChangelog then return end
 
 SangsuPack:RegisterChangelog("ReagentSource", {
+  { ver = "1.12.5",
+    "다른 상수팩 애드온(아제로스 비서 제작 비서)이 재료 획득처를 읽을 수 있게 읽기 전용 공개 함수를 추가했습니다. 이 애드온의 동작은 그대로입니다.",
+  },
   { ver = "1.12.4",
     "월드맵 장소 검색창 모양을 퀘스트 길잡이(KQuestGuide)와 같은 모양으로 바꿨습니다. 청록 대신 어두운 바탕과 위쪽 파랑·보라·주황 선을 쓰고, 지도 표시는 주황색입니다. 동작은 그대로입니다.",
   },
