@@ -49,6 +49,7 @@ end
 
 local reported = false
 local function safeAppend(tt, data)
+    if RS.IsOff() then return end -- (1.13.2) 비서에서 끄면 툴팁 줄도 안 붙임
     RS.tooltipCalls = (RS.tooltipCalls or 0) + 1
     -- 이 애드온 오류가 다른 애드온의 툴팁 처리까지 막지 않도록 보호
     local ok, err = pcall(append, tt, data)

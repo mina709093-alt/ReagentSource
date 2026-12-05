@@ -500,9 +500,16 @@ function RS.On(event, fn)
     frame:RegisterEvent(event)
 end
 
+-- (1.13.2) 아제로스 비서에서 이 모듈을 끄면 애드온 기능도 쉽니다. 코어가 없으면 항상 켜져 있습니다.
+function RS.IsOff() return RS.companionOff == true end
+
+-- 꺼져 있어도 받아야 하는 이벤트 (DB 준비, 단축키 풀기·다시 걸기, 캐시 비우기)
+local ALWAYS = { ADDON_LOADED = true, PLAYER_LOGIN = true, PLAYER_ENTERING_WORLD = true,
+    PLAYER_REGEN_ENABLED = true, ZONE_CHANGED_NEW_AREA = true }
+
 frame:SetScript("OnEvent", function(_, event, ...)
     local fn = RS.handlers[event]
-    if fn then fn(event, ...) end
+    if fn and (ALWAYS[event] or not RS.IsOff()) then fn(event, ...) end
 end)
 
 RS.On("ADDON_LOADED", function(_, name)

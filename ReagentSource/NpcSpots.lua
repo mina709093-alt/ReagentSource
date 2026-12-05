@@ -199,6 +199,7 @@ for _, event in ipairs({ "GOSSIP_SHOW", "MERCHANT_SHOW", "QUEST_GREETING", "QUES
     pcall(ev.RegisterEvent, ev, event)
 end
 ev:SetScript("OnEvent", function(_, event)
+    if RS.IsOff() then return end -- (1.13.2) 비서에서 끄면 기록도 쉼
     local good, err = pcall(function()
         if event == "PLAYER_TARGET_CHANGED" then seeUnit("target", false)
         elseif event == "UPDATE_MOUSEOVER_UNIT" then seeUnit("mouseover", false)

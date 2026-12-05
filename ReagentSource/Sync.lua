@@ -146,6 +146,7 @@ local function sendInventory(ch, force)
 end
 
 function Sync.Hello()
+    if RS.IsOff() then return end
     for _, ch in ipairs(channels()) do sendHello(ch, true) end
 end
 
@@ -270,6 +271,7 @@ end
 
 local function onMessage(prefix, msg, ch, sender)
     if prefix ~= PREFIX or not RS.db or not usable(msg) or type(msg) ~= "string" then return end
+    if RS.IsOff() then return end -- (1.13.2) 비서에서 끄면 주고받기도 쉼
     local f = split(msg)
     local kind, from = f[1], f[2]
     if not from or from == token then return end -- 내가 보낸 것
@@ -370,7 +372,7 @@ ev:SetScript("OnEvent", function(_, event, ...)
         C_Timer.After(20, Sync.Hello)
     elseif event == "GROUP_ROSTER_UPDATE" then
         local n = GetNumGroupMembers and GetNumGroupMembers() or 0
-        if n > lastGroupSize then
+        if n > lastGroupSize and not RS.IsOff() then
             local g = groupChannel()
             if g then C_Timer.After(5, function() sendHello(g, true) end) end
         end

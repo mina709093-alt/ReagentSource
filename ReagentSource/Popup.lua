@@ -305,7 +305,19 @@ local function startCore(e, itemName, isVendor)
 end
 RS.GuideState = function() return guide end -- 시험용
 
+-- (1.13.2) 아제로스 비서에서 켬·끔이 바뀜 (Companion.lua가 부름)
+--   끄면: 길 안내를 조용히 끝내고(코어·SPF·핀 모두 정리) 획득처 창을 닫음. 단축키는 풀고(전투 중이면 전투 뒤), 켜면 다시 걺
+function RS.OnOffChanged(off)
+    if off then
+        if guide then RS.StopGuide("replace") end
+        if frame then frame:Hide() end
+    end
+    RS.ApplyPopupKey()
+    if RS.MapSearch and RS.MapSearch.Refresh then RS.MapSearch.Refresh() end
+end
+
 function RS.Navigate(e, itemName, isVendor)
+    if RS.IsOff() then return end
     if not (e and e.uiMap and e.x and e.y) then
         RS.Print("이 획득처는 지도 위치 정보가 없어 안내할 수 없습니다.")
         return
@@ -331,6 +343,7 @@ resume:SetScript("OnEvent", function(self)
         if t < 4 then return end
         f:SetScript("OnUpdate", nil)
         local g = RS.db and RS.db.activeGuide
+        if RS.IsOff() then return end -- (1.13.2) 꺼져 있으면 이어 가지 않음 (저장은 그대로, 켜면 다음 접속 때 이어 감)
         if g and g.e and g.e.uiMap then
             if startCore(g.e, g.itemName, g.isVendor) then return end
             local mode = submitRoute(g.e, g.itemName, g.isVendor)
@@ -634,6 +647,7 @@ function RS.ApplyPopupKey()
     if appliedKey then ClearOverrideBindings(keyButton); appliedKey = nil end
     if RS.db.popupKey == nil then RS.db.popupKey = "F12" end
     local key = RS.db.popupKey
+    if RS.IsOff() then return end -- (1.13.2) 비서에서 끄면 단축키도 풀어 둠 (원래 게임 기능으로)
     if key and key ~= "" and key ~= false then
         SetOverrideBindingClick(keyButton, true, key, "ReagentSourceKeyButton")
         appliedKey = key

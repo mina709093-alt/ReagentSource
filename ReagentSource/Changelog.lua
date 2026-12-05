@@ -2,6 +2,10 @@
 if not SangsuPack or not SangsuPack.RegisterChangelog then return end
 
 SangsuPack:RegisterChangelog("ReagentSource", {
+  { ver = "1.13.2",
+    "/비서 설정(또는 /비서 모듈 ReagentSource 끔)에서 재료 획득처를 끄면 이제 기능도 쉽니다: 툴팁 줄, F12 획득처 창(단축키는 원래 게임 기능으로), 월드맵 장소 검색, 길 안내, 판매·드랍 기록과 파티 공유, /획득처 명령. 다시 켜면 바로 돌아오고, 모아 둔 기록은 그대로입니다.",
+    "아제로스 비서가 없으면 지금까지와 똑같이 항상 동작합니다.",
+  },
   { ver = "1.13.1",
     "아제로스 비서(AzerothCompanion)가 있으면 획득처·장소·NPC·던전 입구 길 안내를 비서가 맡습니다. 안내 표시줄이 비서 모양으로 바뀌고, 전투 중에 누르면 전투가 끝난 뒤 안내를 시작합니다.",
     "비서가 없거나 /비서 모듈 ReagentSource 끔이면 지금까지와 똑같이 안내합니다.",

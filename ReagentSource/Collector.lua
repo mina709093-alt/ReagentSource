@@ -212,7 +212,7 @@ else
     castFrame:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
 end
 castFrame:SetScript("OnEvent", function(_, _, unit, arg2, arg3)
-    if unit ~= "player" then return end
+    if unit ~= "player" or RS.IsOff() then return end
     if not ok(arg3) then arg3 = nil end
     if not ok(arg2) then arg2 = nil end
     local name = (type(arg3) == "number") and spellName(arg3) or arg2

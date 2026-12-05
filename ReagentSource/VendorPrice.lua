@@ -93,6 +93,7 @@ local ev = CreateFrame("Frame")
 ev:RegisterEvent("MERCHANT_SHOW")
 ev:RegisterEvent("MERCHANT_UPDATE")
 ev:SetScript("OnEvent", function()
+    if RS.IsOff() then return end -- (1.13.2) 비서에서 끄면 기록도 쉼
     local good, err = pcall(scanPrices)
     if not good and RS.debug then RS.Print("상점 가격 기록 오류: " .. tostring(err)) end
 end)

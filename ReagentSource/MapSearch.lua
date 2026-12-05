@@ -745,6 +745,10 @@ local hooked = false
 local function onMapShow()
     local wm = worldMap()
     if not wm then return end
+    if RS.IsOff() then -- (1.13.2) 비서에서 끄면 장소 검색창도 안 보임
+        if box then box:Hide() end
+        return
+    end
     if not box then createBox(wm) else placeBox() end
     box:Show()
 end
@@ -789,4 +793,10 @@ end)
 
 -- Reset: NPC 위치 기록이 바뀌면 다음 검색 때 목록을 다시 만듭니다(NpcSpots.lua에서 부름)
 RS.MapSearch = { Search = search, Go = go, Normalize = normalize, Choose = choose,
-    Reset = function() index = nil end, Results = function() return results end }
+    Reset = function() index = nil end, Results = function() return results end,
+    -- (1.13.2) 비서에서 켬·끔이 바뀌면 지금 열린 월드맵에 바로 반영
+    Refresh = function()
+        local wm = worldMap()
+        if wm and wm:IsShown() then pcall(onMapShow) elseif box and RS.IsOff() then box:Hide() end
+        if RS.IsOff() then pcall(onMapHide) end
+    end }

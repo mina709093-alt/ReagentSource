@@ -128,6 +128,11 @@ local function handle(msg)
     cmd = cmd and cmd:lower() or ""
     local itemID = tonumber(arg and (arg:match("item:(%d+)") or arg:match("^(%d+)")))
 
+    if RS.IsOff() then -- (1.13.2) 비서에서 꺼 두면 명령도 쉼
+        RS.Print("아제로스 비서에서 꺼 두었습니다. /비서 설정 에서 '재료 획득처'를 켜면 다시 동작합니다.")
+        return
+    end
+
     if cmd == "상태" or cmd == "stats" then
         local st = ns.StaticData or {}
         RS.Print(format("기록: 판매 %d종 / 드랍 %d종, 정적 데이터: 판매 %d종 / 드랍 %d종",
