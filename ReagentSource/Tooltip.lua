@@ -35,7 +35,7 @@ local function append(tt, data)
     local itemID = getItemID(tt, data)
     if not itemID then return end
     RS.lastTooltipItem = itemID
-    if tt == GameTooltip then RS.hoverItemID = itemID end -- 단축키(전체 보기 창)용
+    if tt == GameTooltip then RS.hoverItemID = itemID; RS.RefreshPopupKey() end -- 단축키(전체 보기 창)용
     if added[tt] == itemID then return end
     added[tt] = itemID
     local lines = RS.GetLines(itemID)
@@ -69,12 +69,12 @@ local function registerTooltip(tt)
     if tt.HasScript and tt:HasScript("OnTooltipCleared") then
         tt:HookScript("OnTooltipCleared", function(self)
             added[self] = nil
-            if self == GameTooltip then RS.hoverItemID = nil end
+            if self == GameTooltip then RS.hoverItemID = nil; RS.RefreshPopupKey() end
         end)
     end
     tt:HookScript("OnHide", function(self)
         added[self] = nil
-        if self == GameTooltip then RS.hoverItemID = nil end
+        if self == GameTooltip then RS.hoverItemID = nil; RS.RefreshPopupKey() end
     end)
     return true
 end

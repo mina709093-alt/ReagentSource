@@ -435,6 +435,9 @@ local function makeFrame()
     content:SetSize(WIDTH - 44, 10)
     sf:SetScrollChild(content)
 
+    -- (1.13.3) 창이 열려 있는 동안은 단축키로 닫을 수 있게 키를 잡음
+    f:HookScript("OnShow", function() RS.RefreshPopupKey() end)
+    f:HookScript("OnHide", function() RS.RefreshPopupKey() end)
     tinsert(UISpecialFrames, "ReagentSourcePopup")
     f:Hide()
     if RS.db and RS.db.popupPos then
@@ -609,48 +612,72 @@ end
 ---------------------------------------------------------------------------
 -- 우선 단축키 (기본 F12)
 --   게임 단축키보다 먼저 받기 위해 "우선 순위 덮어쓰기 바인딩"(SetOverrideBindingClick)을 쓴다.
---   · 아이템 툴팁이 떠 있을 때 누르면 → 획득처 창
---   · 아니면 → 그 키에 원래 지정된 게임 기능(예: 가방 열기)을 그대로 실행
---   저장된 게임 단축키 설정은 바꾸지 않는다. 접속할 때마다 다시 걸리며, 전투 중에는 걸 수 없어 전투 후에 건다.
+--   (1.13.3) 이 클라이언트에서는 애드온이 RunBinding(원래 기능 실행)을 부르면 보호 함수 오류가 난다.
+--   그래서 원래 기능으로 "넘겨주지" 않고, 필요할 때만 키를 잡는다.
+--   · 아이템 툴팁이 떠 있거나 획득처 창이 열려 있을 때만 키를 잡음 → 누르면 획득처 창 / 창 닫기
+--   · 그 밖에는 키를 풀어 둠 → 게임이 원래 기능(예: 가방 열기)을 직접 처리
+--   · 전투 중에는 바인딩을 바꿀 수 없어서 전투 시작 때 잡아 두고 전투가 끝나면 다시 맞춘다.
+--     (전투 중 아이템 위가 아닐 때 누르면 아무것도 하지 않음)
+--   저장된 게임 단축키 설정은 바꾸지 않는다.
 ---------------------------------------------------------------------------
--- 원래 기능으로 넘겨줘도 안전한 게임 단축키 (보호 기능이 아닌 것만)
-local PASS_THROUGH = {
-    OPENALLBAGS = true, TOGGLEBACKPACK = true, TOGGLEBAG1 = true, TOGGLEBAG2 = true,
-    TOGGLEBAG3 = true, TOGGLEBAG4 = true, TOGGLEBAG5 = true, TOGGLEKEYRING = true,
-    TOGGLEREAGENTBAG = true,
-}
-
 local keyButton = CreateFrame("Button", "ReagentSourceKeyButton", UIParent)
 keyButton:Hide()
 keyButton:RegisterForClicks("AnyDown")
 keyButton:SetScript("OnClick", function()
     RS.keyPresses = (RS.keyPresses or 0) + 1
+    if RS.IsOff() then return end -- 전투 중에 끄면 키가 전투 끝까지 남음: 그동안은 아무것도 안 함
     local itemID = GameTooltip:IsShown() and RS.hoverItemID
     if itemID then
         RS.ShowPopup(itemID)
         return
     end
-    local key = RS.db and RS.db.popupKey
-    local action = key and GetBindingAction(key) -- 저장된(원래) 게임 단축키 기능
-    if action and PASS_THROUGH[action] and RunBinding then
-        pcall(RunBinding, action)
-    elseif frame and frame:IsShown() then
+    if frame and frame:IsShown() then
         frame:Hide()
     end
 end)
 
+-- 지금 키를 잡아야 하는지
+local function wantKey()
+    if RS.keyCombat then return true end
+    if RS.hoverItemID then return true end -- 툴팁이 숨으면 Tooltip.lua가 nil로 지움
+    return frame ~= nil and frame:IsShown()
+end
+
 local appliedKey
 function RS.ApplyPopupKey()
     if not RS.db then return end
+    if RS.db.popupKey == nil then RS.db.popupKey = "F12" end
+    local key = RS.db.popupKey
+    if key == "" or key == false or RS.IsOff() or not wantKey() then
+        key = nil -- (1.13.2) 비서에서 끄면 단축키도 풀어 둠 (원래 게임 기능으로)
+    end
+    if key == appliedKey then RS.keyPending = false return end
     if InCombatLockdown and InCombatLockdown() then RS.keyPending = true; return end
     RS.keyPending = false
     if appliedKey then ClearOverrideBindings(keyButton); appliedKey = nil end
-    if RS.db.popupKey == nil then RS.db.popupKey = "F12" end
-    local key = RS.db.popupKey
-    if RS.IsOff() then return end -- (1.13.2) 비서에서 끄면 단축키도 풀어 둠 (원래 게임 기능으로)
-    if key and key ~= "" and key ~= false then
+    if key then
         SetOverrideBindingClick(keyButton, true, key, "ReagentSourceKeyButton")
         appliedKey = key
+    end
+end
+
+-- 툴팁·창이 바뀔 때 부름. 잡기는 바로, 풀기는 한 프레임 뒤에 다시 확인한다
+-- (툴팁이 지워졌다가 같은 아이템으로 곧바로 다시 그려질 때 키를 풀었다 걸었다 하지 않게).
+local releaseQueued = false
+function RS.RefreshPopupKey()
+    if wantKey() then
+        if not appliedKey then RS.ApplyPopupKey() end
+        return
+    end
+    if not appliedKey or releaseQueued then return end
+    if C_Timer and C_Timer.After then
+        releaseQueued = true
+        C_Timer.After(0, function()
+            releaseQueued = false
+            RS.ApplyPopupKey()
+        end)
+    else
+        RS.ApplyPopupKey()
     end
 end
 
@@ -659,4 +686,12 @@ function RS.PopupKeyName()
 end
 
 RS.On("PLAYER_ENTERING_WORLD", function() RS.ApplyPopupKey() end)
-RS.On("PLAYER_REGEN_ENABLED", function() if RS.keyPending then RS.ApplyPopupKey() end end)
+-- 전투 시작 직전(이 이벤트 안에서는 아직 바인딩을 바꿀 수 있음): 전투 중에도 창을 띄울 수 있게 잡아 둠
+RS.On("PLAYER_REGEN_DISABLED", function()
+    RS.keyCombat = true
+    RS.ApplyPopupKey()
+end)
+RS.On("PLAYER_REGEN_ENABLED", function()
+    RS.keyCombat = false
+    RS.ApplyPopupKey()
+end)
