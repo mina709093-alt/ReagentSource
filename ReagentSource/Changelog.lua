@@ -2,6 +2,9 @@
 if not SangsuPack or not SangsuPack.RegisterChangelog then return end
 
 SangsuPack:RegisterChangelog("ReagentSource", {
+  { ver = "1.13.0",
+    "아제로스 비서(AzerothCompanion)가 설치되어 있으면 /비서 화면에 재료 획득처 상태 줄이 나오고 모듈 목록에 붙습니다. 비서가 없으면 지금과 똑같이 혼자 동작하고, 이 애드온의 기능은 바뀌지 않습니다.",
+  },
   { ver = "1.12.5",
     "다른 상수팩 애드온(아제로스 비서 제작 비서)이 재료 획득처를 읽을 수 있게 읽기 전용 공개 함수를 추가했습니다. 이 애드온의 동작은 그대로입니다.",
   },
