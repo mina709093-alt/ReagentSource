@@ -2,6 +2,10 @@
 if not SangsuPack or not SangsuPack.RegisterChangelog then return end
 
 SangsuPack:RegisterChangelog("ReagentSource", {
+  { ver = "1.13.1",
+    "아제로스 비서(AzerothCompanion)가 있으면 획득처·장소·NPC·던전 입구 길 안내를 비서가 맡습니다. 안내 표시줄이 비서 모양으로 바뀌고, 전투 중에 누르면 전투가 끝난 뒤 안내를 시작합니다.",
+    "비서가 없거나 /비서 모듈 ReagentSource 끔이면 지금까지와 똑같이 안내합니다.",
+  },
   { ver = "1.13.0",
     "아제로스 비서(AzerothCompanion)가 설치되어 있으면 /비서 화면에 재료 획득처 상태 줄이 나오고 모듈 목록에 붙습니다. 비서가 없으면 지금과 똑같이 혼자 동작하고, 이 애드온의 기능은 바뀌지 않습니다.",
   },

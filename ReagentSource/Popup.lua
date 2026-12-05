@@ -62,9 +62,23 @@ local function playerWorldPos()
     return worldOf(m, px, py)
 end
 
-local function clearRoute()
-    if not guide then return end
-    if guide.mode == "spf" then
+-- (1.13.1) 아제로스 비서 코어의 Route 서비스 (없으면 nil). 켬·끔과 상관없이 끄기에만 씀
+local CORE_OWNER = "ReagentSource"
+local function coreRouteObj()
+    local ac = RS.CompanionCore and RS.CompanionCore()
+    local r = ac and ac.Route
+    if type(r) ~= "table" or type(r.version) ~= "number" or r.version < 1 then return nil end
+    if type(r.Go) ~= "function" or type(r.Stop) ~= "function" then return nil end
+    return r, ac
+end
+
+local function clearRoute(g)
+    g = g or guide
+    if not g then return end
+    if g.mode == "core" then
+        local r = coreRouteObj()
+        if r and not g.coreDone then pcall(r.Stop, CORE_OWNER) end
+    elseif g.mode == "spf" then
         local api = spfApi()
         if api and api.Cancel then pcall(api.Cancel, SPF_OWNER) end
     else
@@ -75,9 +89,11 @@ end
 
 function RS.StopGuide(reason)
     if not guide then return end
-    if reason ~= "taken" then clearRoute() end
-    local e = guide.e
+    -- 먼저 비웁니다: 코어 안내를 끄면 ROUTE_CHANGED 알림이 바로 와서 이 함수가 다시 불리지 않게 (1.13.1)
+    local g = guide
     guide = nil
+    if reason ~= "taken" then clearRoute(g) end
+    local e = g.e
     if RS.db then RS.db.activeGuide = nil end
     if guideBar then guideBar:Hide() end
     if reason == "arrived" then
@@ -210,14 +226,18 @@ local function makeGuideBar()
     guideBar = f
 end
 
-local function startGuide(e, itemName, mode, isVendor)
-    if not guideBar then makeGuideBar() end
-    local inst, wx, wy = worldOf(e.uiMap, e.x / 100, e.y / 100)
-    guide = { e = e, itemName = itemName, mode = mode, isVendor = isVendor, inst = inst, wx = wx, wy = wy, started = GetTime() }
+local function saveActive(e, itemName, isVendor)
     if RS.db then -- /reload·재접속 뒤 이어서 안내하기 위해 저장
         RS.db.activeGuide = { e = { zone = e.zone, name = e.name, x = e.x, y = e.y, uiMap = e.uiMap, npc = e.npc, method = e.method,
             label = e.label }, itemName = itemName, isVendor = isVendor }
     end
+end
+
+local function startGuide(e, itemName, mode, isVendor)
+    if not guideBar then makeGuideBar() end
+    local inst, wx, wy = worldOf(e.uiMap, e.x / 100, e.y / 100)
+    guide = { e = e, itemName = itemName, mode = mode, isVendor = isVendor, inst = inst, wx = wx, wy = wy, started = GetTime() }
+    saveActive(e, itemName, isVendor)
     local who = e.method and ("[" .. e.method .. "] " .. e.name) or e.name
     if e.label then -- 장소·NPC 검색에서 시작한 안내 (1.11.0)
         guideBar.text:SetText(format("|cff66ccff%s|r - %s 안내 중", who, e.label))
@@ -229,12 +249,69 @@ local function startGuide(e, itemName, mode, isVendor)
     if frame then frame:Hide() end -- 획득처 창 닫기
 end
 
+---------------------------------------------------------------------------
+-- (1.13.1) 아제로스 비서 코어 Route로 안내
+--   코어가 있고 비서 연결이 켜져 있고(RS.companionOn) useSPF가 꺼져 있지 않을 때만 씁니다.
+--   그 밖에는 위의 예전 방식(SPF 또는 지도 핀 + 자체 표시줄) 그대로입니다.
+--   코어가 SPF/핀, 도착 판정, 지역 이동 뒤 다시 걸기, 전투 중 대기, 표시줄을 맡습니다.
+--   /reload 뒤 이어 가기는 RS가 activeGuide로 다시 Go를 부릅니다(코어는 이어 주지 않음).
+---------------------------------------------------------------------------
+local coreSubscribed = false
+
+local function coreRoute()
+    if not RS.companionOn or RS.cfg.useSPF == false then return nil end
+    return coreRouteObj()
+end
+
+local function guideTitle(e, itemName)
+    local who = e.method and ("[" .. e.method .. "] " .. e.name) or e.name
+    if e.label then return format("%s - %s", who, e.label) end
+    return format("%s - %s 획득처", who, itemName or "아이템")
+end
+
+-- 코어 알림: 끝났을 때 { owner, ended = 이유 }, 안내 중이면 지금 상태(owner = 지금 안내의 주인)
+local function onCoreRoute(info)
+    if not (guide and guide.mode == "core") or type(info) ~= "table" then return end
+    if info.owner == CORE_OWNER and not info.ended then return end -- 아직 우리 안내
+    guide.coreDone = true -- 코어 쪽은 이미 끝남: 다시 끄지 않음
+    local why = info.owner == CORE_OWNER and info.ended or "replaced"
+    if why == "arrived" then
+        RS.StopGuide("arrived")
+    elseif why == "button" or why == "stopped" then
+        RS.StopGuide("button")
+    else
+        if why == "failed" then RS.Print("길 안내를 걸지 못했습니다.") end
+        RS.StopGuide("taken") -- 다른 안내가 덮었거나 가져감
+    end
+end
+
+local function startCore(e, itemName, isVendor)
+    local r, ac = coreRoute()
+    if not r then return false end
+    if not coreSubscribed and type(ac.Subscribe) == "function" then
+        local ok, res = pcall(ac.Subscribe, "ROUTE_CHANGED", onCoreRoute)
+        coreSubscribed = ok and res and true or false
+    end
+    if not coreSubscribed then return false end -- 끝난 걸 알 수 없으면 예전 방식
+    local stop = { map = e.uiMap, x = e.x / 100, y = e.y / 100, title = guideTitle(e, itemName), radius = ARRIVE_YARDS }
+    if isVendor and e.npc then stop.npc = e.npc end -- 도착하면 상인 이름표 강조 (SPF)
+    local ok, res = pcall(r.Go, CORE_OWNER, { stop }, { priority = "user" })
+    if not (ok and res == true) then return false end
+    guide = { e = e, itemName = itemName, mode = "core", isVendor = isVendor, started = GetTime() }
+    saveActive(e, itemName, isVendor)
+    if guideBar then guideBar:Hide() end
+    if frame then frame:Hide() end -- 획득처 창 닫기
+    return true
+end
+RS.GuideState = function() return guide end -- 시험용
+
 function RS.Navigate(e, itemName, isVendor)
     if not (e and e.uiMap and e.x and e.y) then
         RS.Print("이 획득처는 지도 위치 정보가 없어 안내할 수 없습니다.")
         return
     end
     if guide then RS.StopGuide("replace") end
+    if startCore(e, itemName, isVendor) then return end
     local mode = submitRoute(e, itemName, isVendor)
     if mode then
         startGuide(e, itemName, mode, isVendor)
@@ -255,6 +332,7 @@ resume:SetScript("OnEvent", function(self)
         f:SetScript("OnUpdate", nil)
         local g = RS.db and RS.db.activeGuide
         if g and g.e and g.e.uiMap then
+            if startCore(g.e, g.itemName, g.isVendor) then return end
             local mode = submitRoute(g.e, g.itemName, g.isVendor)
             if mode then startGuide(g.e, g.itemName, mode, g.isVendor) else RS.db.activeGuide = nil end
         end
