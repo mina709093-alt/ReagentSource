@@ -2,6 +2,9 @@
 if not SangsuPack or not SangsuPack.RegisterChangelog then return end
 
 SangsuPack:RegisterChangelog("ReagentSource", {
+  { ver = "1.13.5",
+    "12월 11일 취합 데이터 반영: 판매처 848→908, 드랍 831→979, NPC 이름 836→915, 퀘스트 이름 242→297, NPC 위치 26→38",
+  },
   { ver = "1.13.4",
     "12월 6일 취합 데이터 반영: 판매처 672→848, 드랍 628→831, NPC 이름 690→836, 오브젝트 이름 6→9, 퀘스트 이름 174→242, NPC 위치 10→26",
   },
