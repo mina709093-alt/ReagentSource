@@ -2,6 +2,9 @@
 if not SangsuPack or not SangsuPack.RegisterChangelog then return end
 
 SangsuPack:RegisterChangelog("ReagentSource", {
+  { ver = "1.13.6",
+    "애드온 목록(게임 첫 화면 [애드온])의 이름을 [아제로스 비서 OO]로 맞췄습니다. 상수팩 애드온이 목록에서 한데 모여 보입니다. 폴더·명령·저장 자료는 그대로입니다.",
+  },
   { ver = "1.13.5",
     "12월 11일 취합 데이터 반영: 판매처 848→908, 드랍 831→979, NPC 이름 836→915, 퀘스트 이름 242→297, NPC 위치 26→38",
   },
