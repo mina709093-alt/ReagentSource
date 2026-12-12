@@ -127,9 +127,8 @@ local function submitRoute(e, itemName, isVendor)
 end
 
 local function makeGuideBar()
-    local template = BackdropTemplateMixin and "BackdropTemplate" or nil
-    local f = CreateFrame("Frame", "ReagentSourceGuideBar", UIParent, template)
-    f:SetSize(320, 50)
+    local f = CreateFrame("Frame", "ReagentSourceGuideBar", UIParent)
+    RS.Skin.Strip(f, { close = "안내 종료", onClose = function() RS.StopGuide("button") end }) -- (1.17.0) 공통 얇은 띠
     f:SetFrameStrata("MEDIUM")
     f:SetClampedToScreen(true)
     f:SetMovable(true)
@@ -141,30 +140,6 @@ local function makeGuideBar()
         local p, _, rp, x, y = self:GetPoint()
         if RS.db then RS.db.guideBarPos = { p, rp, x, y } end
     end)
-    if f.SetBackdrop then
-        f:SetBackdrop({
-            bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-            tile = true, tileSize = 16, edgeSize = 12,
-            insets = { left = 3, right = 3, top = 3, bottom = 3 },
-        })
-        f:SetBackdropColor(0, 0, 0, 0.6)
-        f:SetBackdropBorderColor(0.3, 0.6, 0.9, 0.8)
-    end
-    f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    f.text:SetPoint("TOPLEFT", 8, -7)
-    f.text:SetPoint("TOPRIGHT", -8, -7)
-    f.text:SetJustifyH("CENTER")
-    f.text:SetWordWrap(false)
-    f.dist = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    f.dist:SetPoint("BOTTOMLEFT", 10, 8)
-    local stop = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-    stop:SetSize(80, 18)
-    stop:SetPoint("BOTTOMRIGHT", -6, 5)
-    stop:SetText("안내 종료")
-    if stop.GetFontString and stop:GetFontString() then stop:GetFontString():SetFontObject("GameFontNormalSmall") end
-    stop:SetScript("OnClick", function() RS.StopGuide("button") end)
-
     -- 도착 확인 (0.25초마다)
     local acc = 0
     f:SetScript("OnUpdate", function(self, elapsed)
@@ -212,10 +187,10 @@ local function makeGuideBar()
         local inst, px, py = playerWorldPos()
         if inst and guide.inst and inst == guide.inst then
             local d = math.sqrt((px - guide.wx) ^ 2 + (py - guide.wy) ^ 2)
-            self.dist:SetText(format("남은 거리 약 %d야드", math.floor(d + 0.5)))
+            self:SetLine(self.line, format("%d야드", math.floor(d + 0.5)), { self.full })
             if d < ARRIVE_YARDS then RS.StopGuide("arrived") end
         else
-            self.dist:SetText("다른 지역 · 경로를 따라 이동하세요")
+            self:SetLine(self.line, "다른 지역", { self.full, "경로를 따라 이동하세요" })
         end
     end)
 
@@ -239,13 +214,15 @@ local function startGuide(e, itemName, mode, isVendor)
     guide = { e = e, itemName = itemName, mode = mode, isVendor = isVendor, inst = inst, wx = wx, wy = wy, started = GetTime() }
     saveActive(e, itemName, isVendor)
     local who = e.method and ("[" .. e.method .. "] " .. e.name) or e.name
+    -- 띠에는 이름만, 무엇을 찾아가는지는 툴팁에 (1.17.1)
+    guideBar.line = e.name
     if e.label then -- 장소·NPC 검색에서 시작한 안내 (1.11.0)
-        guideBar.text:SetText(format("|cff66ccff%s|r - %s 안내 중", who, e.label))
+        guideBar.full = format("%s - %s 안내 중", who, e.label)
     else
-        guideBar.text:SetText(format("|cff66ccff%s|r - %s - 획득처로 안내 중", who, itemName or "아이템"))
+        guideBar.full = format("%s - %s - 획득처로 안내 중", who, itemName or "아이템")
     end
-    guideBar.dist:SetText("")
     guideBar:Show()
+    guideBar:SetLine(guideBar.line, nil, { guideBar.full })
     if frame then frame:Hide() end -- 획득처 창 닫기
 end
 
@@ -434,6 +411,11 @@ local function makeFrame()
     content = CreateFrame("Frame", nil, sf)
     content:SetSize(WIDTH - 44, 10)
     sf:SetScrollChild(content)
+    -- (1.15.0) 통합 창(제작 › 재료 획득처) 안에서 페이지 전체로 펴지면 목록 폭도 따라 넓힘. 따로 뜬 창은 396 그대로
+    sf:HookScript("OnSizeChanged", function(self, w)
+        w = tonumber(w) or (self.GetWidth and self:GetWidth()) or 0
+        if w >= 100 then content:SetWidth(w - 2) end
+    end)
 
     -- (1.13.3) 창이 열려 있는 동안은 단축키로 닫을 수 있게 키를 잡음
     f:HookScript("OnShow", function() RS.RefreshPopupKey() end)
@@ -577,6 +559,7 @@ local function showPopup(itemID)
     local name, link, _, _, _, _, _, _, _, icon = RS.GetItemInfo(itemID)
     if not icon and C_Item and C_Item.GetItemIconByID then icon = C_Item.GetItemIconByID(itemID) end
     if not src then src = { vendors = {}, drops = {}, etc = {}, unknown = true } end
+    RS.lastPopupItem = itemID -- (1.14.0) 통합 메인 창 [재료 획득처] 탭을 다시 열 때 마지막 재료
     if not frame then makeFrame() end
     frame.itemName = name
     frame.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
@@ -603,6 +586,7 @@ function ReagentSource_OpenPopup()
     local itemID = GameTooltip:IsShown() and RS.hoverItemID
     if not itemID then
         if frame and frame:IsShown() then frame:Hide() return end
+        if RS.KitPage and RS.KitPage.CloseIfShown() then return end -- (1.16.0) 메인 창 획득처 페이지 닫기
         RS.Print("재료(아이템)에 마우스를 올린 상태에서 단축키를 눌러 주세요.")
         return
     end
@@ -633,6 +617,8 @@ keyButton:SetScript("OnClick", function()
     end
     if frame and frame:IsShown() then
         frame:Hide()
+    elseif RS.KitPage then
+        RS.KitPage.CloseIfShown() -- (1.16.0) 메인 창 획득처 페이지 닫기
     end
 end)
 

@@ -1,4 +1,4 @@
--- ReagentSource Commands: 슬래시 명령, 내보내기 창, 초기화
+-- ReagentSource Commands: 슬래시 명령, 초기화
 local _, ns = ...
 local RS = ns.RS
 
@@ -16,106 +16,17 @@ local function count(t)
 end
 
 ---------------------------------------------------------------------------
--- 내보내기: 학습한 데이터를 Data.lua 형식 Lua 코드로 출력 → 복사해서 공유/보관
----------------------------------------------------------------------------
-local function q(s) return format("%q", tostring(s)) end
-
-local function exportText()
-    local out = { "-- ReagentSource 내보내기: Data.lua 의 vendors / drops 표 안에 붙여 넣으세요" }
-    local function dump(title, src, isDrop)
-        out[#out + 1] = "-- " .. title
-        local ids = {}
-        for id in pairs(src) do ids[#ids + 1] = id end
-        table.sort(ids)
-        for _, id in ipairs(ids) do
-            local rows = {}
-            for _, e in pairs(src[id]) do
-                local x, y = e.x, e.y
-                if isDrop and e.n and e.n > 0 then x, y = RS.round1(e.sx / e.n), RS.round1(e.sy / e.n) end
-                local parts = { "zone=" .. q(e.zone), "name=" .. q(e.name) }
-                if x and y then parts[#parts + 1] = format("x=%.1f, y=%.1f", x, y) end
-                if e.npc then parts[#parts + 1] = "npc=" .. e.npc end
-                if e.faction then parts[#parts + 1] = "faction=" .. q(e.faction) end
-                rows[#rows + 1] = "        { " .. table.concat(parts, ", ") .. " },"
-            end
-            if #rows > 0 then
-                table.sort(rows)
-                local itemName = RS.GetItemInfo(id)
-                out[#out + 1] = format("    [%d] = { -- %s", id, itemName or "?")
-                for _, r in ipairs(rows) do out[#out + 1] = r end
-                out[#out + 1] = "    },"
-            end
-        end
-    end
-    dump("vendors (NPC 판매)", RS.db.vendors, false)
-    dump("drops (몬스터 드랍)", RS.db.drops, true)
-    return table.concat(out, "\n")
-end
-
-local copyFrame
-local function showCopy(text)
-    if not copyFrame then
-        local template = BackdropTemplateMixin and "BackdropTemplate" or nil
-        local f = CreateFrame("Frame", "ReagentSourceCopyFrame", UIParent, template)
-        f:SetSize(620, 420)
-        f:SetPoint("CENTER")
-        f:SetFrameStrata("DIALOG")
-        f:SetMovable(true)
-        f:EnableMouse(true)
-        f:RegisterForDrag("LeftButton")
-        f:SetScript("OnDragStart", f.StartMoving)
-        f:SetScript("OnDragStop", f.StopMovingOrSizing)
-        if f.SetBackdrop then
-            f:SetBackdrop({
-                bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-                edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-                tile = true, tileSize = 16, edgeSize = 16,
-                insets = { left = 4, right = 4, top = 4, bottom = 4 },
-            })
-            f:SetBackdropColor(0, 0, 0, 0.9)
-        end
-        local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        title:SetPoint("TOP", 0, -10)
-        title:SetText("재료 획득처 내보내기 (Ctrl+A, Ctrl+C)")
-        local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-        close:SetPoint("TOPRIGHT", -2, -2)
-        local sf = CreateFrame("ScrollFrame", "ReagentSourceCopyScroll", f, "UIPanelScrollFrameTemplate")
-        sf:SetPoint("TOPLEFT", 12, -32)
-        sf:SetPoint("BOTTOMRIGHT", -32, 12)
-        local eb = CreateFrame("EditBox", nil, sf)
-        eb:SetMultiLine(true)
-        eb:SetAutoFocus(false)
-        eb:SetFontObject(ChatFontNormal)
-        eb:SetWidth(570)
-        eb:SetScript("OnEscapePressed", function() f:Hide() end)
-        sf:SetScrollChild(eb)
-        f.edit = eb
-        tinsert(UISpecialFrames, "ReagentSourceCopyFrame")
-        copyFrame = f
-    end
-    copyFrame.edit:SetText(text)
-    copyFrame:Show()
-    copyFrame.edit:SetFocus()
-    copyFrame.edit:HighlightText()
-end
-
----------------------------------------------------------------------------
 -- 슬래시 명령
 ---------------------------------------------------------------------------
 local function help()
     RS.Print("명령어: /획득처 (또는 /rsrc)")
     RS.Print("  상태 - 기록된 데이터 수 / 툴팁 연결 방식")
-    RS.Print("  내보내기 - 기록된 획득처를 Data.lua 형식으로 복사")
     RS.Print("  보기 <아이템ID/링크> - 획득처 전체 보기 창 열기 (마우스 올리고 단축키로도 가능)")
     RS.Print("  삭제 <아이템ID> - 해당 아이템의 기록 삭제")
     RS.Print("  초기화 확인 - 기록 전체 삭제 (Data.lua 의 정적 데이터는 유지)")
     RS.Print("  단축키 <키> - 획득처 창 단축키 변경 (기본 F12, 끄기: 단축키 끔)")
-    RS.Print("  공유 - 데이터 공유 안내 창 열기 (파일 보내는 방법)")
     RS.Print("  동기화 - 지금 파티/길드원과 데이터 주고받기 (평소에는 자동)")
     RS.Print("  받는사람 - 이 계정을 데이터 받는 사람으로 등록/해제 (상수님 전용)")
-    RS.Print("  경로 <폴더> - 공유 창에 보여줄 SavedVariables 폴더 경로 저장")
-    RS.Print("  보냄 - 파일을 보냈다고 표시 (같은 데이터로 다시 알리지 않음)")
-    RS.Print("  알림 - (1.8.5부터 자동 알림 없음) 예전 공유 알림 설정")
     RS.Print("  외부 - EG Link 공개 자료 사용 켜기/끄기")
     RS.Print("  출처 - 데이터 출처/라이선스 표시")
     RS.Print("  진단 - 동작 상태 확인 (문제가 있을 때 결과를 상수님께 보내주세요)")
@@ -146,8 +57,6 @@ local function handle(msg)
         end
         RS.Print("툴팁 연결 방식: " .. tostring(RS.hookMode))
         if RS.Sync then RS.Print(RS.Sync.Status()) end
-    elseif cmd == "내보내기" or cmd == "export" then
-        showCopy(exportText())
     elseif cmd == "보기" or cmd == "show" then
         if not itemID then return RS.Print("사용법: /획득처 보기 <아이템ID 또는 아이템 링크>") end
         RS.ShowPopup(itemID)
@@ -184,36 +93,17 @@ local function handle(msg)
         RS.ApplyPopupKey()
         RS.Invalidate()
         RS.Print("획득처 창 단축키: " .. (RS.db.popupKey or "끔") .. (RS.keyPending and " (전투가 끝나면 적용)" or ""))
-    elseif cmd == "경로" or cmd == "path" then
-        local raw = (msg:match("^%S+%s+(.+)$") or ""):gsub('^"', ""):gsub('"$', ""):gsub("[/\\]+$", "")
-        if raw == "" then
-            RS.Print("공유 창 경로: " .. tostring((RS.ShareFolderPath())))
-            RS.Print("정확한 경로 저장: /획득처 경로 C:\\...\\_forever_\\WTF\\Account\\숫자#1\\SavedVariables  · 기본값으로: /획득처 경로 초기화")
-        elseif raw == "초기화" or raw == "reset" then
-            RS.db.svFolder = nil
-            RS.Print("공유 창 경로를 기본값으로 되돌렸습니다: " .. tostring((RS.ShareFolderPath())))
-        else
-            RS.db.svFolder = raw
-            RS.Print("공유 창 경로를 저장했습니다: " .. raw)
-        end
     elseif cmd == "받는사람" or cmd == "수집자" or cmd == "collector" then
         RS.db.isCollector = not RS.db.isCollector
         RS.Invalidate()
         if RS.db.isCollector then
-            RS.Print("이 계정을 |cff66ff66데이터 받는 사람|r으로 등록했습니다. 파티/길드원의 새 데이터가 자동으로 모이고, 파일 보내기 알림은 뜨지 않습니다.")
+            RS.Print("이 계정을 |cff66ff66데이터 받는 사람|r으로 등록했습니다. 파티/길드원의 새 데이터가 자동으로 모입니다.")
             if RS.Sync then RS.Sync.Hello() end
         else
             RS.Print("데이터 받는 사람 등록을 해제했습니다.")
         end
     elseif cmd == "동기화" or cmd == "sync" then
         if RS.Sync then RS.Sync.Hello(); RS.Print("파티/길드원에게 데이터 공유를 요청했습니다. " .. RS.Sync.Status()) end
-    elseif cmd == "공유" or cmd == "share" then
-        RS.ShowShareGuide()
-    elseif cmd == "보냄" or cmd == "완료" or cmd == "sent" then
-        RS.MarkSent()
-    elseif cmd == "알림" or cmd == "notify" then
-        RS.db.contribMuted = not RS.db.contribMuted
-        RS.Print("데이터 공유 알림: " .. (RS.db.contribMuted and "끔" or "켬"))
     elseif cmd == "외부" or cmd == "external" then
         RS.cfg.useExternal = not RS.cfg.useExternal
         RS.db.useExternal = RS.cfg.useExternal

@@ -3,7 +3,7 @@
 ## Title-koKR: 아제로스 비서 |cff66ccff재료 획득처|r
 ## Notes: 제작 재료 툴팁 아래에 판매 NPC / 드랍 몬스터 위치를 표시합니다.
 ## Notes-koKR: 제작 재료 툴팁 아래에 판매 NPC / 드랍 몬스터 위치를 표시합니다.
-## Version: 1.13.6
+## Version: 1.20.0
 ## Category: 상수팩
 ## SavedVariables: ReagentSourceDB, SangsuPackDB
 
@@ -12,6 +12,7 @@ Data.lua
 ExternalData.lua
 CommunityData.lua
 Core.lua
+Skin.lua
 PriceData.lua
 VendorPrice.lua
 Tooltip.lua
@@ -26,5 +27,6 @@ DungeonEntranceData.lua
 NpcSearchData.lua
 MapSearch.lua
 API.lua
+KitPage.lua
 Companion.lua
 Changelog.lua

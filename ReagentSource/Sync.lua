@@ -262,11 +262,7 @@ end
 
 local function markDeliveredFrom(keysCsv)
     local sent = RS.db.sentKeys
-    local changed = false
-    for k in keysCsv:gmatch("[^,]+") do
-        if not sent[k] then sent[k] = true; changed = true end
-    end
-    if changed then RS.Invalidate() end -- 알림/아이콘 다시 계산
+    for k in keysCsv:gmatch("[^,]+") do sent[k] = true end
 end
 
 local function onMessage(prefix, msg, ch, sender)
@@ -344,7 +340,7 @@ ticker:SetScript("OnUpdate", function(_, e)
         wipe(gotFrom)
         if total > 0 then
             RS.Print(format("파티/길드원에게서 새 획득처 데이터 %d건을 받았습니다. (%s)", total, concat(parts, ", ")))
-            -- 받는 사람이면 받은 걸 바로 목록으로 알려서, 보낸 사람 쪽 알림이 사라지게 한다
+            -- 받는 사람이면 받은 걸 바로 목록으로 알려서, 보낸 사람 쪽에 전달됨으로 표시되게 한다
             if isCollector() == 1 then
                 for _, ch in ipairs(channels()) do
                     if not lastInv[ch] or now - lastInv[ch] > 15 then sendInventory(ch, true) end

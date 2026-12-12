@@ -1,8 +1,8 @@
 -- ReagentSource 정적 데이터 파일 (검증된 획득처만 넣는 곳)
 --
 -- 원칙: 실제로 확인한 정보만 적는다. 추측/다른 서버(클래식 등) 자료를 옮겨 적지 않는다.
--- 게임 안에서 상인 창을 열거나 몬스터를 루팅하면 자동 기록되며(ReagentSourceDB),
--- /획득처 내보내기 로 나온 줄을 그대로 아래 표에 붙여 넣으면 다른 캐릭터/친구와 공유할 수 있다.
+-- 게임 안에서 상인 창을 열거나 몬스터를 루팅하면 자동 기록되고(ReagentSourceDB),
+-- 파티/길드원과는 자동으로 공유된다(Sync.lua).
 --
 -- 형식 (NPC 판매와 몬스터 드랍은 서로 다른 표로 관리):
 --   vendors[아이템ID] = { { zone="지역명", name="NPC 이름", x=45.2, y=78.4, npc=NPC_ID, faction="Alliance"|"Horde"|"Neutral" }, ... }
@@ -16,11 +16,6 @@
 
 local _, ns = ...
 ns.StaticData = {
-    -- 수집 데이터를 받는 사람 (채팅 알림에 표시됨)
-    collectorName = "상수",
-    -- 공유 안내 창에 보여줄 기본 게임 폴더 (대부분의 설치 위치)
-    defaultGamePath = "C:\\Program Files (x86)\\World of Warcraft\\_forever_",
-
     vendors = {
     },
 

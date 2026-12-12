@@ -76,6 +76,26 @@ local function connect()
     if type(ac.AddStatus) == "function" then pcall(ac.AddStatus, MODULE_ID, statusLines, 70) end
     local api = rawget(_G, "ReagentSourceAPI")
     if type(ac.Provide) == "function" and type(api) == "table" then pcall(ac.Provide, MODULE_ID, api) end
+    -- (1.14.0) 통합 메인 창 2단계(코어 0.4.1+): 획득처 창을 메인 창 제작 › 재료 획득처 페이지 안에 띄움.
+    --   단축키·Shift+클릭 등 여는 방법은 그대로이고, 창이 열리면 코어가 메인 창의 그 페이지로 옮겨 붙입니다.
+    --   제목 줄(아이템 이름)은 내용이라 올리지 않습니다(top 0). 예전 창 스위치면 예전처럼 따로 뜸.
+    -- (1.16.0) 코어 공통 페이지 틀(Kit, 코어 0.5.0+)이 있으면 예전 창을 붙이지 않고 카드 페이지로 그림(KitPage.lua)
+    if RS.KitPage and RS.KitPage.KitOf(ac) then
+        RS.KitPage.Register(ac)
+    elseif type(ac.EmbedWindow) == "function" then
+        pcall(ac.EmbedWindow, {
+            cat = "craft", id = "source", title = "재료 획득처", order = 50, module = MODULE_ID,
+            frame = "ReagentSourcePopup", top = 0,
+            -- (1.15.0) 440폭 창을 가운데·배율로 띄우지 않고 페이지 전체에 폄(코어 0.4.4). 창 바탕·테두리는 숨겨 통합 창 바탕을 씀
+            fit = false,
+            chrome = function(f)
+                return { type(ac.BackdropChrome) == "function" and ac.BackdropChrome(f) or nil }
+            end,
+            open = function() if RS.lastPopupItem and RS.ShowPopup then RS.ShowPopup(RS.lastPopupItem) end end,
+            wrap = { { RS, "ShowPopup" } },
+            note = "재료에 마우스를 올리고 단축키(기본 F12)를 누르면 여기에 그 재료의 획득처가 나옵니다.",
+        })
+    end
 end
 
 local ev = CreateFrame("Frame")
