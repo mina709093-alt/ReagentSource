@@ -2,6 +2,9 @@
 if not SangsuPack or not SangsuPack.RegisterChangelog then return end
 
 SangsuPack:RegisterChangelog("ReagentSource", {
+  { ver = "1.21.0",
+    "제작 비서가 재료 획득처를 바로 열고(크게 보기) 가장 가까운 획득처로 길 안내할 수 있게 공개 함수를 더했습니다. 쓰는 방법은 그대로입니다.",
+  },
   { ver = "1.20.0",
     "쓰지 않는 데이터 공유 안내 창과 빨간 ! 아이콘을 없앴습니다. 그 창에만 쓰던 명령(공유·경로·보냄·알림)도 같이 없앴습니다.",
     "새 데이터는 지금처럼 파티·길드로 자동 공유됩니다. 바로 주고받으려면 /획득처 동기화를 쓰세요.",
