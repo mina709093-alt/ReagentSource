@@ -2,6 +2,9 @@
 if not SangsuPack or not SangsuPack.RegisterChangelog then return end
 
 SangsuPack:RegisterChangelog("ReagentSource", {
+  { ver = "1.21.1",
+    "12월 19일 취합 데이터 반영: 판매처 908→1034, 드랍 979→1084, NPC 이름 915→959, 퀘스트 이름 297→325, NPC 위치 38→49",
+  },
   { ver = "1.21.0",
     "제작 비서가 재료 획득처를 바로 열고(크게 보기) 가장 가까운 획득처로 길 안내할 수 있게 공개 함수를 더했습니다. 쓰는 방법은 그대로입니다.",
   },
